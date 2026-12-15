@@ -27,6 +27,11 @@ ul{list-style:none;padding:0;margin:0}
 li{display:flex;flex-direction:column;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--linia)}
 .plik{display:inline-block;margin-bottom:12px}
 .plik input{position:absolute;opacity:0;width:1px;height:1px}
+li a{color:var(--akcent)}
+form label{display:block;margin-top:8px;font-size:.9rem}
+input[type=text],input:not([type]),input[type=email],input[type=tel]{width:100%;font:inherit;padding:8px;border:1px solid var(--linia);border-radius:8px;background:var(--karta);color:var(--tekst)}
+input:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+form button{margin-top:12px}
 [hidden]{display:none}
 </style>
 </head>
@@ -46,7 +51,18 @@ li{display:flex;flex-direction:column;align-items:flex-start;padding:8px 0;borde
     <label class="plik">Dodaj zdjęcie<input id="plik" type="file" accept="image/*"></label>
     <div class="album" id="album"></div>
   </section>
-  <section id="klasa" hidden><div class="karta"><h2>Lista klasy</h2><ul id="lista"></ul></div></section>
+  <section id="klasa" hidden>
+    <div class="karta"><h2>Lista klasy</h2><ul id="lista"></ul></div>
+    <form class="karta" id="nowa" autocomplete="off">
+      <h2>Dodaj osobę</h2>
+      <p class="maly">Wpisane dane są tylko w tej przeglądarce i znikną po odświeżeniu strony.</p>
+      <label for="n-nazwa">Imię i nazwisko</label><input id="n-nazwa" required maxlength="80">
+      <label for="n-email">E-mail (nieobowiązkowo)</label><input id="n-email" type="email" maxlength="120">
+      <label for="n-tel">Telefon (nieobowiązkowo)</label><input id="n-tel" type="tel" maxlength="30">
+      <label class="maly"><input id="n-ukryj" type="checkbox"> Ukryj kontakt przed klasą</label>
+      <button type="submit">Dodaj do listy</button>
+    </form>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -91,21 +107,31 @@ $('plik').onchange = e => {
   if (p && p.type.startsWith('image/')) { zdjecia.push({opis: p.name, url: URL.createObjectURL(p)}); album(); }
   e.target.value = '';
 };
-osoby.forEach(o => {
-  const li = el('li'); li.append(el('strong', o.nazwa));
-  if (o.email) {
-    const m = el('a', o.email); m.href = 'mailto:' + o.email;
-    const t = el('a', 'tel. ' + o.tel); t.href = 'tel:' + o.tel.replaceAll(' ', '');
-    li.append(m, t);
-  } else li.append(el('span', 'kontakt ukryty przez tę osobę', 'maly'));
-  $('lista').append(li);
-});
+function lista() {
+  const u = $('lista'); u.replaceChildren();
+  osoby.forEach(o => {
+    const li = el('li'); li.append(el('strong', o.nazwa));
+    if (o.email || o.tel) {
+      if (o.email) { const m = el('a', o.email); m.href = 'mailto:' + o.email; li.append(m); }
+      if (o.tel) { const t = el('a', 'tel. ' + o.tel); t.href = 'tel:' + o.tel.replaceAll(' ', ''); li.append(t); }
+    } else li.append(el('span', 'kontakt ukryty przez tę osobę', 'maly'));
+    u.append(li);
+  });
+}
+$('nowa').onsubmit = e => {
+  e.preventDefault();
+  const nazwa = $('n-nazwa').value.trim();
+  if (!nazwa) return;
+  const ukryj = $('n-ukryj').checked;
+  osoby.push({nazwa, email: ukryj ? '' : $('n-email').value.trim(), tel: ukryj ? '' : $('n-tel').value.trim()});
+  e.target.reset(); lista();
+};
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => {
     x.setAttribute('aria-pressed', x === b); $(x.dataset.s).hidden = x !== b;
   });
 });
-spotkanie(); album();
+spotkanie(); album(); lista();
 </script>
 </body>
 </html>
