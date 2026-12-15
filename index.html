@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nasze liceum — prototyp</title>
+<style>
+:root{--tlo:#f5f2ec;--karta:#fff;--tekst:#1f2430;--szary:#5f6673;--akcent:#1f5f4a;--linia:#ded8cc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--tlo);color:var(--tekst);font:16px/1.5 system-ui,sans-serif}
+main,header{max-width:640px;margin:0 auto;padding:0 16px}
+h1{font:700 1.6rem/1.2 Georgia,serif;margin:20px 0 4px}
+h2{font-size:1.1rem;margin:0 0 8px}
+.uwaga{background:#fff4cc;border:1px solid #e6cf6b;border-radius:8px;padding:8px 12px;font-size:.9rem}
+nav{display:flex;gap:8px;margin:16px 0}
+button,.plik{font:inherit;border:1px solid var(--akcent);background:var(--karta);color:var(--akcent);border-radius:8px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--akcent);color:#fff}
+button:focus-visible,.plik:focus-within{outline:3px solid #e0a100;outline-offset:2px}
+.karta{background:var(--karta);border:1px solid var(--linia);border-radius:12px;padding:16px;margin-bottom:12px}
+.rzad{display:flex;flex-wrap:wrap;gap:8px}
+.maly{color:var(--szary);font-size:.9rem}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+figure{margin:0;background:var(--karta);border:1px solid var(--linia);border-radius:12px;padding:8px}
+figure img,.brak{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+.brak{display:grid;place-items:center;background:#e4ddcf;color:var(--szary)}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;flex-direction:column;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--linia)}
+.plik{display:inline-block;margin-bottom:12px}
+.plik input{position:absolute;opacity:0;width:1px;height:1px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Klasa biol-chem 1985–1989</h1>
+  <p class="uwaga">Prototyp. Osoby i terminy są zmyślone. Nic nie jest wysyłane ani zapisywane: po odświeżeniu strony zmiany znikają.</p>
+  <nav aria-label="Sekcje">
+    <button data-s="spotkanie" aria-pressed="true">Spotkanie</button>
+    <button data-s="zdjecia" aria-pressed="false">Zdjęcia</button>
+    <button data-s="klasa" aria-pressed="false">Klasa</button>
+  </nav>
+</header>
+<main>
+  <section id="spotkanie"></section>
+  <section id="zdjecia" hidden>
+    <label class="plik">Dodaj zdjęcie<input id="plik" type="file" accept="image/*"></label>
+    <div class="album" id="album"></div>
+  </section>
+  <section id="klasa" hidden><div class="karta"><h2>Lista klasy</h2><ul id="lista"></ul></div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const terminy = [
+  {nazwa: 'Sobota, 12 czerwca 2027, Gdańsk', chetni: 4, moja: null},
+  {nazwa: 'Sobota, 18 września 2027, Sopot', chetni: 2, moja: null}
+];
+const osoby = [
+  {nazwa: 'Osoba Przykładowa A', email: 'osoba.a@example.com', tel: '000 000 001'},
+  {nazwa: 'Osoba Przykładowa B', email: 'osoba.b@example.com', tel: '000 000 002'},
+  {nazwa: 'Osoba Przykładowa C'}
+];
+let zdjecia = [{opis: 'Studniówka (miejsce na zdjęcie)'}, {opis: 'Wycieczka (miejsce na zdjęcie)'}];
+
+function spotkanie() {
+  const s = $('spotkanie'); s.replaceChildren();
+  terminy.forEach(t => {
+    const k = el('div', '', 'karta'); const r = el('div', '', 'rzad');
+    k.append(el('h2', t.nazwa), el('p', 'Będzie: ' + (t.chetni + (t.moja === 'Będę' ? 1 : 0)), 'maly'));
+    ['Będę', 'Może', 'Nie mogę'].forEach(o => {
+      const b = el('button', o); b.setAttribute('aria-pressed', t.moja === o);
+      b.onclick = () => { t.moja = o; spotkanie(); };
+      r.append(b);
+    });
+    k.append(r); s.append(k);
+  });
+}
+function album() {
+  const a = $('album'); a.replaceChildren();
+  zdjecia.forEach((z, i) => {
+    const f = el('figure');
+    if (z.url) { const img = el('img'); img.src = z.url; img.alt = z.opis; f.append(img); }
+    else f.append(el('div', 'brak zdjęcia', 'brak'));
+    const u = el('button', 'Usuń'); u.setAttribute('aria-label', 'Usuń: ' + z.opis);
+    u.onclick = () => { if (z.url) URL.revokeObjectURL(z.url); zdjecia.splice(i, 1); album(); };
+    f.append(el('figcaption', z.opis, 'maly'), u); a.append(f);
+  });
+}
+$('plik').onchange = e => {
+  const p = e.target.files[0];
+  if (p && p.type.startsWith('image/')) { zdjecia.push({opis: p.name, url: URL.createObjectURL(p)}); album(); }
+  e.target.value = '';
+};
+osoby.forEach(o => {
+  const li = el('li'); li.append(el('strong', o.nazwa));
+  if (o.email) {
+    const m = el('a', o.email); m.href = 'mailto:' + o.email;
+    const t = el('a', 'tel. ' + o.tel); t.href = 'tel:' + o.tel.replaceAll(' ', '');
+    li.append(m, t);
+  } else li.append(el('span', 'kontakt ukryty przez tę osobę', 'maly'));
+  $('lista').append(li);
+});
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => {
+    x.setAttribute('aria-pressed', x === b); $(x.dataset.s).hidden = x !== b;
+  });
+});
+spotkanie(); album();
+</script>
+</body>
+</html>
